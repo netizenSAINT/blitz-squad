@@ -2,7 +2,7 @@
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "io.github.netizensaint.twa",
-        "sha256_cert_fingerprints": ["05:E7:C7:C1:C9:8F:4B:99:D9:F9:C8:16:EC:CE:92:88:2A:D6:96:64:21:F2:7F:11:A9:DE:F0:7D:96:79:7C:29"]
+        "package_name": "com.blitzsquad.game",
+        "sha256_cert_fingerprints": ["DA:0D:44:23:00:01:51:A7:7A:D0:F1:B5:A4:83:A7:78:5A:7E:79:78:4B:BD:90:BB:42:22:C6:2A:E2:70:E7:26"]
       }
     }]
