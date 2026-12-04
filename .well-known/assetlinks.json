@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.netizensaint.twa",
+        "sha256_cert_fingerprints": ["05:E7:C7:C1:C9:8F:4B:99:D9:F9:C8:16:EC:CE:92:88:2A:D6:96:64:21:F2:7F:11:A9:DE:F0:7D:96:79:7C:29"]
+      }
+    }]
