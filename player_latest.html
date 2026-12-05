@@ -1808,7 +1808,7 @@ const SO_BAL={zk:[1.25,1,1,1,1,1,1.12,1,1.12,1,1.12,1,1.12,1,.67,1,1,1,1,1,1,1,.
 function soloLevel(st,o){o=o||{};let best=null,bd=1e9;const T=SO_BAL.lvT0+st*SO_BAL.lvTG;
  for(let j=0;j<14;j++){const lv=soloLevelGen(st,o,j*7919);let n=1;for(const e of lv.ev){if(e.kind==='gate'){const v=q=>q.t==='add'?n+q.v+SO_BAL.gatePump:q.t==='sub'?n-q.v:q.t==='mul'?n*q.v:q.t==='div'?Math.ceil(n/q.v):n+n*q.v/250;n=Math.max(1,Math.max(v(e.L),v(e.R)))}else if(e.kind==='barrels')n+=e.n*1.5}
   const dd=Math.abs(n-T);if(dd<bd){bd=dd;best=lv}}return best}
-function soloLevelGen(st,o,so){const L=2800+st*350,ev=[];let d=1150;const R=rng(st*991+7+(o.seed||0)+so);let k=0;const mod=o.mod;
+function soloLevelGen(st,o,so){/* balance 2026-12-05: road length capped at the stage-50 length (~2.5 min); stage 100 took ~5 min, 150 ~7.5 min */const L=2800+Math.min(st,50)*350,ev=[];let d=1150;const R=rng(st*991+7+(o.seed||0)+so);let k=0;const mod=o.mod;
  const nEv=Math.floor((L-1100)/390),eliteK=st>=6?Math.max(4,Math.floor(nEv*.55)):-1;
  const pickW=a=>{let r=R()*a.reduce((x,y)=>x+y[0],0);for(const q of a){r-=q[0];if(r<=0)return q[1]()}return a[0][1]()};
  const good=()=>pickW([[45,()=>({t:'add',v:1+Math.floor(R()*3+st*.35)})],[st<3?0:4,()=>({t:'mul',v:2})],[22,()=>({t:'rate',v:10+Math.floor(R()*12)})],[24,()=>({t:'dmg',v:12+Math.floor(R()*16)})]]),
@@ -2689,7 +2689,7 @@ function arCardsUI(on){const o0=$('#soLvOv');if(!on){if(o0)o0.classList.remove('
   <div class="pips">${c.k==='heal'?'':Array.from({length:AR_MAXL},(_,j)=>`<i class="${j<L?'on':j===L?'nx':''}"></i>`).join('')}</div><div class="ds">${L&&c.d2?c.d2:c.d}</div><div class="kb">${i+1}</div></button>`}).join('')}</div></div>`);
  o.classList.add('on');o.querySelectorAll('.arcard').forEach(b=>b.onclick=()=>arChoose(+b.dataset.i));tone(660,.12,'triangle',.08);tone(990,.16,'triangle',.08,.1)}
 /* ---------- damage ---------- */
-function arHurt(d,src){const s=SL,P=s.P;if(s.over||P.inv>0||P.ghost>0||(s.boss&&s.boss.st==='intro'))return false;d=Math.round(d*(1+AR_BAL.contG*Math.max(0,s.st-2))*(s.mod==='glass'?2:1));
+function arHurt(d,src){const s=SL,P=s.P;if(s.over||P.inv>0||P.ghost>0||(s.boss&&s.boss.st==='intro'))return false;d=Math.round(d*/* balance 2026-12-05: damage taken grows +8%/stage up to 40, then +3%/stage (hero HP doesn't scale, so the boss one-shot you past ~150) */(st=>st<=40?1+AR_BAL.contG*(st-2):1+AR_BAL.contG*38+.03*(st-40))(Math.max(2,s.st))*(s.mod==='glass'?2:1));
  P.hp-=d;P.hurtT=.3;(s.hc=s.hc||{})[src]=(s.hc[src]||0)+d;P.inv=.12;soShake(d>15?11:6);s.flash=Math.max(s.flash,.16);s.flashC='#ff1a2a';soloTxt(P.x+(Math.random()-.5)*20,P.y-100,'-'+d,'#ff3b5c',d>15?30:24);
  soBurst(P.x,P.y-30,6,{c:['#ff3b5c','#fff','#ffb0bf'],sp:200,up:220,r:4,life:.45});tone(150,.12,'square',.07);buzz(d>15?60:25);return true}
 function arHurtSrc(c){const B=AR_BAL;return arHurt(c==='boss'?B.bossHit:c==='bloat'?18:c==='slam'||c==='elite'?20:c==='acid'?B.acid:10,c)}
@@ -2801,7 +2801,7 @@ function arUpdate(rdt){const s=SL;if(s.rev){soRevTick(rdt);return}if(s.pick){s.p
 function arSpit(z){const s=SL,P=s.P,fly=SO_BAL.spitFly;z.hitT=.2;const lead=Math.min(1,P.mv)*s.spd*fly*.55;
  s.haz.push({k:'acid',x0:z.x,y0:z.y,h0:ZTYPES.spitter.h*.7,x:clamp(P.x+P.fx*lead+(Math.random()-.5)*40,-AR_R+40,AR_R-40),y:clamp(P.y+P.fy*lead+(Math.random()-.5)*30,-AR_R+40,AR_R-40),r:SO_BAL.acidR,t:0,d:fly,cap:1});tone(260,.18,'sawtooth',.04,0,1.8);noise(.12,.06,900)}
 /* ---------- arena boss ---------- */
-function arBossHP(st){return Math.round(AR_BAL.bossHP*soG(AR_BAL.bossG,Math.max(0,st-2)/2,12)/100)*100}
+function arBossHP(st){/* balance 2026-12-05: past stage 20 the boss HP follows your damage growth (+1.2%/stage) plus 1%/stage; it used to jump x2.9 by stage 26 and the stage-100 boss took 5+ min */if(st>20){const b=Math.round(AR_BAL.bossHP*soG(AR_BAL.bossG,9,12)/100)*100;return Math.round(b*(1+.012*(st-20))*(1+.01*(st-20))/100)*100}return Math.round(AR_BAL.bossHP*soG(AR_BAL.bossG,Math.max(0,st-2)/2,12)/100)*100}
 function arBossIntro(){axBossEnsure();const s=SL,st=s.st,bd=SO_BOSSES[(st-1)%SO_BOSSES.length],P=s.P;let hp=arBossHP(st);if(s.mod==='giant')hp=Math.round(hp*1.6);
  s.boss={x:clamp(P.x,-AR_R+200,AR_R-200),y:clamp(P.y-280,-AR_R+200,AR_R-200),hp,max:hp,lag:hp,st:'intro',ct:0,air:1100,vair:0,ph:0,phase:0,flash:0,atkT:2.2,tele:null,slam:0,roar:0,land:0,ft:0,name:bd.n,tint:bd.t,acc:0,accT:0,dt:0,chain:0,chunks:null,hitT:0,cT:0};
  s.banner=null;s.haz.length=0;s.eb.length=0}
@@ -4829,16 +4829,16 @@ const adFlush=c=>{try{c.getContext('2d').getImageData(0,0,1,1)}catch(e){}};
 const adCoarse=matchMedia('(pointer:coarse)');
 
 /* ---------- adaptive quality: DPR cap 3 → 2.5 → 2 → 1.5, particle budget 800 → 800 → 400 → 200, lite FX at the bottom ---------- */
-const AQL=[{dpr:3,cap:800,lite:0},{dpr:2.5,cap:800,lite:0},{dpr:2,cap:400,lite:0},{dpr:1.5,cap:200,lite:1}];
+const AQL=[{dpr:3,cap:800,lite:0},{dpr:2.5,cap:800,lite:0},{dpr:2,cap:400,lite:0},{dpr:1.5,cap:200,lite:1},/* fix 2026-12-05: extra step for weak phones (Showdown/Duo ran ~20 fps at DPR 1.5 on a 4x-slowed CPU, ~40 fps at DPR 1) */{dpr:1,cap:150,lite:1}];
 const AQ={lv:-1,base:adCoarse.matches?1:0,avg:16.7,last:0,since:0,good:0,upNeed:480,hist:[]};
 /* level changes are only requested here and applied at the START of the next frame (aqCommit) — resizing the canvas after a frame was drawn would present a blank frame */
-function aqApply(l){AQ.pend=Math.max(0,Math.min(3,l))}
+function aqApply(l){AQ.pend=Math.max(0,Math.min(AQL.length-1,l))}
 function aqCommit(){if(AQ.pend==null)return;const l=AQ.pend;AQ.pend=null;aqSet(l)}
 function aqSet(l){const L=AQL[l],prev=AQ.lv;AQ.lv=l;VX.cap=L.cap;VX.lite=!!L.lite;if(window.__dprCap!==L.dpr){window.__dprCap=L.dpr;layout()}if(prev>=0)AQ.hist.push([performance.now()|0,prev,l])}
 function aqTick(){const now=performance.now(),d=AQ.last?now-AQ.last:16.7;AQ.last=now;if(d>250)return;
  AQ.avg+=(Math.min(d,60)-AQ.avg)*.06;AQ.since+=d;
  if(window.__adQ!=null){if(AQ.lv!==window.__adQ&&AQ.pend==null)aqApply(window.__adQ);return}
- if(AQ.since>1500&&AQ.avg>20&&AQ.lv<3){const hl=AQ.hist[AQ.hist.length-1];if(hl&&hl[2]<hl[1])AQ.upNeed=Math.min(4000,AQ.upNeed*2);aqApply(AQ.lv+1);AQ.since=0;AQ.avg=16.7;AQ.good=0;return}
+ if(AQ.since>1500&&AQ.avg>20&&AQ.lv<AQL.length-1){const hl=AQ.hist[AQ.hist.length-1];if(hl&&hl[2]<hl[1])AQ.upNeed=Math.min(4000,AQ.upNeed*2);aqApply(AQ.lv+1);AQ.since=0;AQ.avg=16.7;AQ.good=0;return}
  if(AQ.avg<17.6&&AQ.lv>AQ.base){if((AQ.good+=d)>AQ.upNeed*16.7){aqApply(AQ.lv-1);AQ.since=0;AQ.good=0}}else AQ.good=0}
 aqSet(window.__adQ!=null?window.__adQ:AQ.base);
 
@@ -10656,12 +10656,23 @@ if(localStorage.getItem('pfT')==='1'){window.__pf.ev=s=>eval(s);const PT=window.
  const claims=root=>[...root.querySelectorAll('button')].filter(isClaim);
  const roots=()=>[...document.querySelectorAll('.ov.on, #styLog.on, #xmOv.on, [id^="xm"].on, #myPanel.on')].filter(r=>r.offsetParent!==null||getComputedStyle(r).position==='fixed');
  let busy=false;
- async function claimAll(root,btn){if(busy)return;busy=true;btn.disabled=true;let n=0;
-  for(let guard=0;guard<60;guard++){const r=document.contains(root)?root:roots()[0];if(!r)break;const c=claims(r);if(!c.length)break;try{c[0].click()}catch(e){}n++;
+ async function claimAll(root,btn){if(busy)return;busy=true;btn.disabled=true;let n=0,bx=0;const rid=root.id;
+  /* daily-fix 2026-12-05: a crate reward (Trophy Trail / Achievements) closed the list and opened the crate screen, so CLAIM ALL stopped after 1-2 rewards.
+     Now crates go to the inventory, the list reopens and claiming continues; hero unlocks are claimed last (their reveal plays at the end); the crate screen opens once at the end. */
+  const heroLast=b=>{try{if(b.dataset.r!=null&&typeof ROAD!=='undefined'){const q=ROAD[+b.dataset.r];return q&&q.r&&q.r.br?1:0}if(b.dataset.a&&typeof ACH!=='undefined'){const a=ACH.find(x=>x.id===b.dataset.a);return a&&a.r&&a.r.br?1:0}}catch(e){}return 0};
+  const bxN=()=>{try{return bxLeft()}catch(e){return 0}};
+  for(let guard=0;guard<80;guard++){const r=(rid&&document.getElementById(rid))||(document.contains(root)?root:roots()[0]);if(!r||!r.classList.contains('on'))break;
+   const c=claims(r).sort((a,b)=>heroLast(a)-heroLast(b));if(!c.length)break;const b0=bxN();try{c[0].click()}catch(e){}n++;
    await new Promise(z=>setTimeout(z,320));
+   try{const bo=document.getElementById('boxOv');if(bxN()>b0&&bo&&bo.classList.contains('on')&&BX.mode==='menu'&&!r.classList.contains('on')){bx+=bxN()-b0;bxClose();r.classList.add('on');if(rid==='roadOv')renderRoad();else if(rid==='achOv')renderAch();continue}}catch(e){}
+   if(!r.classList.contains('on')){/* a hero reveal took over: if more rewards are waiting, close it and go on (the hero is already unlocked); the last reveal plays */
+    try{const bo=document.getElementById('boxOv');if(bo&&bo.classList.contains('on')&&c.length>1&&!document.querySelector('#styOv.on')){bxClose();r.classList.add('on');if(rid==='roadOv')renderRoad();else if(rid==='achOv')renderAch();if(claims(r).length)continue}}catch(e){}
+    break}
    /* close reward popups that block the next claim */
    document.querySelectorAll('.ov.on').forEach(o=>{const ok=[...o.querySelectorAll('button')].find(b=>vis(b)&&/^(OK|NICE|COLLECT|AWESOME|CONTINUE|TAP TO CONTINUE)!?$/i.test((b.textContent||'').trim()));if(ok&&o!==root)try{ok.click()}catch(e){}})}
-  busy=false;try{toast(n?`Claimed ${n} reward${n>1?'s':''}!`:'Nothing to claim')}catch(e){}scan()}
+  busy=false;btn.disabled=false;try{toast(n?`Claimed ${n} reward${n>1?'s':''}!`+(bx?` +${bx} crate${bx>1?'s':''}`:''):'Nothing to claim')}catch(e){}
+  try{const r=(rid&&document.getElementById(rid));if(bx&&r&&r.classList.contains('on')){r.classList.remove('on');bxOpenScreen()}}catch(e){}
+  scan()}
  function scan(){if(busy)return;for(const r of roots()){const c=claims(r),old=r.querySelector('.caBtn');
    if(c.length>=2){const host=c[0].closest('.pb,.pn,.body,.panel,[class*="body"]')||c[0].parentElement.parentElement||r;
     if(old&&old.parentElement!==host)old.remove();let b=host.querySelector(':scope > .caBtn');
@@ -10707,6 +10718,52 @@ try{const st=document.createElement('style');st.textContent=
  /* sound panel MUSIC/EFFECTS labels were hidden: the lobby-background class .lb (position:absolute;inset:0;z-index:-2) also matched .aurow .lb */
  '#auOv .aurow .lb{position:relative;inset:auto;z-index:auto;overflow:visible;pointer-events:auto;transition:none;opacity:1}#auOv .aurow .lb>*{position:static}';
  document.head.appendChild(st)}catch(e){}
+
+/* ===== daily fixes 2026-12-05 ===== */
+try{const st=document.createElement('style');st.textContent=
+ /* results line-up: hero cards overlap by --ov each side (margin:-ov), but name tags were allowed to be cw+2*ov wide,
+    so long names ran into the neighbour's name/flag and the first name was cut off at the screen edge (phone, Showdown results).
+    Limit each name to the card's own visible slot; long names get an ellipsis instead of overlapping. */
+ '.vc .vtag .vnm{max-width:max(64px,calc(var(--cw) - 2*var(--ov,0px) - 6px))}';
+ document.head.appendChild(st)}catch(e){}
+
+/* ===== fixes 2026-12-05 (owner request): lag on weak phones + skin victory dance ===== */
+/* 1) Home/lobby screen: its full-screen canvases (hero, festival lights, sea) render at the full device pixel ratio. If the lobby
+      stays slow (avg frame > 26 ms for 2.5 s), lower the drawing resolution step by step (2 → 1.5 → 1) for the whole game.
+      Battles keep their own adaptive governor (now one step lower too). Remembered per device in bb_perfCap (new key). */
+(function(){try{
+ const real=window.devicePixelRatio||1;let cap=0;try{cap=+JSON.parse(localStorage.getItem('bb_perfCap')||'0')||0}catch(e){}
+ try{Object.defineProperty(window,'devicePixelRatio',{configurable:true,get(){return cap?Math.min(real,cap):real}})}catch(e){}
+ if(cap)setTimeout(()=>{try{dispatchEvent(new Event('resize'))}catch(e){}},50);
+ let avg=16.7,last=0,since=0;
+ function tick(t){requestAnimationFrame(tick);try{const h=document.getElementById('home');
+  if(!h||!h.classList.contains('on')||document.hidden||t<9000){last=0;since=0;return}/* skip the boot warm-up */
+  if(last){const d=t-last;if(d<250){avg+=(Math.min(d,80)-avg)*.05;since+=d}}last=t;
+  if(since>2500&&avg>26){const cur=Math.min(real,cap||real);const nx=cur>2?2:cur>1.5?1.5:cur>1?1:0;
+   if(nx&&nx<cur){cap=nx;since=0;avg=16.7;try{localStorage.setItem('bb_perfCap',JSON.stringify(cap))}catch(e){}try{dispatchEvent(new Event('resize'))}catch(e){}}else since=0}}catch(e){}}
+ requestAnimationFrame(tick);window.__perfCap={get cap(){return cap},real};
+}catch(e){}})();
+/* 2) Results screen: the dancing heroes measured their sheet on first draw (decoding a 10,000 px sheet mid-animation = a visible hitch).
+      Measure them in idle time right after they load. */
+(function(){try{const done=new Set();setInterval(()=>{try{const L=[];for(const k in WINANIM)L.push(WINANIM[k]);if(window.__sk)for(const k in __sk.SKW)L.push(__sk.SKW[k]);
+ for(const A of L){if(!A||done.has(A)||!A.img||!(A.img.width>0))continue;done.add(A);const f=()=>{try{sheetBB(A)}catch(e){}};(window.requestIdleCallback||setTimeout)(f);break}}catch(e){}},700)}catch(e){}})();
+/* 3) Skin victory dances: a sheet whose figure changes size a lot between frames (Neon Zap zooms in x1.7, so the hero grew and
+      sank on the results screen) is rebuilt once at half resolution with every frame scaled to the same height, feet on the floor. */
+(function(){try{const fixed=new Set();
+ function norm(A){const n=A.n,fw=A.fw,fh=A.fh,img=A.img,sc=.25,aw=Math.max(1,Math.round(img.width*sc)),ah=Math.max(1,Math.round(fh*sc));
+  const ac=document.createElement('canvas');ac.width=aw;ac.height=ah;const ag=ac.getContext('2d',{willReadFrequently:true});ag.drawImage(img,0,0,img.width,fh,0,0,aw,ah);const d=ag.getImageData(0,0,aw,ah).data;
+  const bx=[];for(let i=0;i<n;i++){const x0=Math.round(i*fw*sc),x1=Math.round((i+1)*fw*sc),cw=x1-x0;let y0=-1,y1=-1,c0=1e9,c1=-1;
+   for(let y=0;y<ah;y++){let k=0;for(let x=x0;x<x1;x++){if(d[(y*aw+x)*4+3]>120){k++;const xx=x-x0;if(xx<c0)c0=xx;if(xx>c1)c1=xx}}if(k>cw*.04){if(y0<0)y0=y;y1=y}}
+   bx.push(y0<0?null:{y0:y0/sc,y1:y1/sc,h:(y1-y0)/sc,cx:(c0+c1)/2/sc})}
+  const hs=bx.filter(Boolean).map(b=>b.h);if(hs.length<n*.8)return false;const mx=Math.max(...hs),mn=Math.min(...hs);if(mx/mn<1.55)return false;
+  const H=Math.round(fh*.5),FW=Math.round(fw*.5),c=document.createElement('canvas');c.width=FW*n;c.height=H;const g=c.getContext('2d');g.imageSmoothingQuality='high';
+  for(let i=0;i<n;i++){const b=bx[i];if(!b)continue;const s=Math.min(1.9,mx/b.h)*.5,dw=fw*s,dh=fh*s;
+   /* scale about the feet: bottom of the figure goes to the floor line used by the tallest frame */
+   const floor=Math.max(...bx.filter(Boolean).map(q=>q.y1))*.5,dx=i*FW+FW/2-(b.cx)*s,dy=floor-b.y1*s;
+   g.save();g.beginPath();g.rect(i*FW,0,FW,H);g.clip();g.drawImage(img,i*fw,0,fw,fh,dx,dy,dw,dh);g.restore()}
+  A.img=c;A.fw=FW;A.fh=H;delete A._bb;return true}
+ setInterval(()=>{try{if(!window.__sk)return;for(const id in __sk.SKW){const A=__sk.SKW[id];if(!A||fixed.has(A)||!A.img||!(A.img.width>0))continue;fixed.add(A);try{if(norm(A))console.info('dance normalised',id)}catch(e){}break}}catch(e){}},900);
+}catch(e){}})();
 
 }
 }
