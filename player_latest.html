@@ -860,7 +860,7 @@ function newModeMatch(c){const md=c.mode;let M;
  const add=(b,isP,team,p,i)=>{const e=mkBr(b.bk,b.name,b.pl,isP,p.x,p.y,isP?1:b.skill,team);e.ai.role=i;M.ents.push(e);M.alive++;return e};
  if(md==='gem'||md==='ball'){M.player=add(c.player,true,0,m.spawns[0][1],1);c.allies.forEach((b,i)=>add(b,false,0,m.spawns[0][i?2:0],i?2:0));c.enemies.forEach((b,i)=>add(b,false,1,m.spawns[1][i],i));M.respawn=3}
  if(md==='gem'){M.limit=180;M.gems=[];M.gemM={x:N*TILE/2,y:N*TILE/2,next:4,every:6.5};M.cdTeam=null;M.cdEnd=0;M.need=10;M.cdLen=15}
- if(md==='ball'){M.limit=150;M.ball={x:N*TILE/2,y:N*TILE/2,vx:0,vy:0,z:0,vz:0,r:18,holder:null,npT:0};
+ if(md==='ball'){M.limit=300;M.ball={x:N*TILE/2,y:N*TILE/2,vx:0,vy:0,z:0,vz:0,r:18,holder:null,npT:0};
   M.goals=[{team:0,x0:12*TILE,x1:17*TILE,y0:(N-2)*TILE+8,y1:N*TILE},{team:1,x0:12*TILE,x1:17*TILE,y0:0,y1:2*TILE-8}];
   M.goalPt=[{x:N*TILE/2,y:(N-1.5)*TILE},{x:N*TILE/2,y:1.5*TILE}];M.kick=m.spawns}
  if(md==='boss'){const lv=c.bossLv||1;M.limit=150;M.respawn=5;M.bossLv=lv;
@@ -899,7 +899,7 @@ function updateBall(M,dt){const B=M.ball;if(!B||B.hide)return;if(B.npT>0)B.npT-=
  for(const G of M.goals)if(B.x>G.x0&&B.x<G.x1&&B.y>G.y0&&B.y<G.y1){goalScored(M,1-G.team);return}
  if(B.z<34)for(const e of M.ents)if(e.kind==='br'&&e.alive&&!e.jump&&e.stun<=0&&!(B.npT>0&&(B.noPick===e||B.sup&&e.team===B.noPick.team))&&Math.hypot(e.x-B.x,e.y-B.y)<e.r+B.r+4){B.holder=e;B.vx=B.vy=0;B.sup=false;H.ballGet(e);break}}
 function goalScored(M,team){const B=M.ball;M.score[team]++;B.hide=true;B.holder=null;B.vx=B.vy=0;M.lastGoal={team,t:M.t,by:B.last};H.goal(team,B.last);
- if(M.score[team]>=2||M.ot){M.endAt=M.t+2.4;M.winner=team}else M.resetAt=M.t+2.4}
+ if(M.score[team]>=6||M.score[team]-M.score[1-team]>=4||M.ot){M.endAt=M.t+2.4;M.winner=team}/* owner 2026-12-06: first to 6 goals or a 4-goal lead (was first to 2) */else M.resetAt=M.t+2.4}
 function ballReset(M){const B=M.ball,N=M.N;Object.assign(B,{x:N*TILE/2,y:N*TILE/2,vx:0,vy:0,z:60,vz:0,holder:null,hide:false,npT:0,sup:false});M.resp=[];
  for(const e of M.ents){if(e.kind!=='br')continue;const p=M.kick[e.team][(e.ai.role||0)%3];if(!e.alive)respawn(M,e,p.x,p.y);else{e.x=p.x;e.y=p.y;e.dash=null;e.jump=null;e.z=0;e.hp=e.max;e.ai.gx=p.x;e.ai.gy=p.y}}
  M.intro=M.t+1.6;M.resetAt=0}
@@ -1811,7 +1811,7 @@ function soloLevel(st,o){o=o||{};let best=null,bd=1e9;const T=SO_BAL.lvT0+st*SO_
 function soloLevelGen(st,o,so){/* balance 2026-12-05: road length capped at the stage-50 length (~2.5 min); stage 100 took ~5 min, 150 ~7.5 min */const L=2800+Math.min(st,50)*350,ev=[];let d=1150;const R=rng(st*991+7+(o.seed||0)+so);let k=0;const mod=o.mod;
  const nEv=Math.floor((L-1100)/390),eliteK=st>=6?Math.max(4,Math.floor(nEv*.55)):-1;
  const pickW=a=>{let r=R()*a.reduce((x,y)=>x+y[0],0);for(const q of a){r-=q[0];if(r<=0)return q[1]()}return a[0][1]()};
- const good=()=>pickW([[45,()=>({t:'add',v:1+Math.floor(R()*3+st*.35)})],[st<3?0:4,()=>({t:'mul',v:2})],[22,()=>({t:'rate',v:10+Math.floor(R()*12)})],[24,()=>({t:'dmg',v:12+Math.floor(R()*16)})]]),
+ const good=()=>pickW([[45,()=>({t:'add',v:2+Math.floor(R()*3+st*.45)})],[st<3?0:4,()=>({t:'mul',v:2})],[22,()=>({t:'rate',v:10+Math.floor(R()*12)})],[24,()=>({t:'dmg',v:12+Math.floor(R()*16)})]]),
   bad=()=>pickW([[60,()=>({t:'sub',v:2+Math.floor(R()*3+st*.35+k*.25)})],[25,()=>({t:'div',v:2})],[15,()=>({t:'div',v:3})]]);
  let firstHorde=true;
  while(d<L-300){let kind=k<2?'gate':k===2?'barrels':k%3===0?'gate':k%3===1?'horde':(R()<.6?'barrels':'horde');
@@ -1820,7 +1820,7 @@ function soloLevelGen(st,o,so){/* balance 2026-12-05: road length capped at the 
    if(k===0){a={t:'add',v:2+Math.floor(R()*2)+Math.floor(st/3)};b={t:'add',v:4+Math.floor(R()*2)+Math.floor(st/3)}}else if(k===1&&st<=2){a={t:'add',v:3+Math.floor(R()*3)};b=R()<.5?{t:'sub',v:2}:{t:'add',v:2}}const sw=R()<.5;
    const mv=st>=5&&k>=3&&(st===5&&k===3||R()<.45)?{A:70+R()*60,w:.9+R()*.7,p:R()*6}:null;ev.push({d,kind,L:{...(sw?a:b)},R:{...(sw?b:a)},mv})}
   else if(kind==='horde'){const n=Math.floor((SO_BAL.hordeN+st*SO_BAL.hordeG+R()*6)*(.5+.5*Math.min(1,k/8))*(mod==='horde'?2:1));
-   const spit=(st>=2?(firstHorde&&st===2?2:Math.min(4,(R()<.75?1:0)+Math.floor((st-2)/2))):0)+(mod==='acid'?3:0),
+   const spit=(st>=2?(firstHorde&&st===2?2:/* 2026-12-06: fewer spitters (was up to 4 per horde) */Math.min(2,(R()<.6?1:0)+Math.floor((st-2)/8))):0)+(mod==='acid'?3:0),
     bloat=st>=4?(firstHorde&&st===4?1:Math.min(3,(R()<.6?1:0)+Math.floor((st-4)/3))):0;
    ev.push({d,kind,n,run:Math.min(.45,.08+st*.035),brute:st>=2?Math.floor((st+1)/3):0,spit,bloat});firstHorde=false}
   else if(kind==='wall')ev.push({d,kind,gap:[-150,0,150][Math.floor(R()*3)],z:3+Math.floor(st/2)});
@@ -1844,7 +1844,7 @@ function soRun(st,o){o=o||{};['#soMapOv','#soChestOv','#soRevOv','#resOv','#soLv
  M=null;screen('battle');$('#soloHud').style.display='flex';$('.hud').style.display='none';$('#feed').innerHTML='';$('#bossBar').style.display='none';axStagePrep(st);
  tone(180,.6,'sawtooth',.08,0,2.5);[392,523,659].forEach((f,i)=>tone(f,.14,'triangle',.07,.35+i*.08));buzz(40)}
 /* balance: squad cap and expected squad per stage */
-const soSqCap=st=>Math.min(80,16+(st|0)*3),soSqExp=st=>7+(st|0)*1.4;
+/* balance 2026-12-06 (owner): bigger squads from stage 3 */const soSqCap=st=>Math.min(80,24+(st|0)*4),soSqExp=st=>12+(st|0)*2;
 function mkMember(i){return{bk:i===0?S.sel:SL.pool[Math.floor(Math.random()*SL.pool.length)],x:SL?SL.x:0,y:SL?SL.y:0,ph:Math.random()*6,cd:Math.random()*.4,i,sp:0,mf:0,rc:0,ms:1}}
 function formation(i){if(i===0)return[0,0];const r=17*Math.sqrt(i),a=i*2.39996;return[Math.cos(a)*r,Math.sin(a)*r*.75+6]}
 function soPoof(m){const s=SL;soSmoke(m.x,m.y,5,34);soBurst(m.x,m.y-20,8,{c:['#ff3b5c','#fff','#ffb0bf'],sp:220,up:260,r:4,life:.5});soRing(m.x,m.y,46,.35,'#ff3b5c',6);s.fx2=(s.fx2||0)+1}
@@ -2045,14 +2045,14 @@ function soLootUpdate(rdt){const s=SL;for(const c of s.loot){c.t+=rdt;c.rot+=rdt
   else{c.ft+=rdt;if(c.ft>=.55&&!c.got){c.got=1;if(c.k==='co')s.co+=c.val;else s.ge+=c.val;s.pill=.18;tone(c.k==='co'?1250+Math.random()*300:1800,.06,'square',.035)}}}
  s.loot=s.loot.filter(c=>!c.got)}
 /* ================= v2 gameplay: hazards, new enemies, boss patterns, combo, revive ================= */
-let SO_SIM=false;const SO_REV_BASE=10,soRevCost=()=>SO_REV_BASE*Math.pow(2,(SL&&SL.revN)||0);
+let SO_SIM=false;const SO_REV_BASE=6,soRevCost=()=>SO_REV_BASE+3*((SL&&SL.revN)||0);/* owner 2026-12-06: revive 6 gems, +3 each next time (was 10, doubling) */
 function soKillM(m,c){const s=SL;if(s.type==='arena')return arHurtSrc(c);if(m.dead||s.inv>0)return false;m.dead=1;soPoof(m);const L=s.lossC||(s.lossC={});c=c||'z';L[c]=(L[c]||0)+1;return true}
 /* kill up to cap of the given members (closest first, leader last); boss=true counts toward the 3rd star */
 function soKillSet(list,cap,boss,c){const s=SL;let n=0;for(const m of list){if(n>=cap)break;if(soKillM(m,c||(boss?'boss':'z')))n++}if(boss)s.lostHaz+=n;return n}
 function soInEll(x,y,r,ry){return SL.members.filter(m=>{if(m.dead)return false;const dx=(m.x-x)/r,dy=(m.y-y)/(ry||r*.55);return dx*dx+dy*dy<1}).sort((a,b)=>(a.i===0)-(b.i===0)||Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))}
 function soDodged(){const s=SL;if(s.rt-(s.dgT||0)<.5)return;s.dgT=s.rt;soloTxt(s.x,s.y-90,'DODGED!','#5fd0ff',30);tone(990,.08,'triangle',.06);tone(1320,.1,'triangle',.06,.06)}
 function soSpit(z){const s=SL,fly=SO_BAL.spitFly,mv=!s.boss&&!s.over?s.speed:0;z.hitT=.2;
- s.haz.push({k:'acid',x0:z.x,y0:z.y,h0:ZTYPES.spitter.h*.7,x:clamp(s.x+(Math.random()-.5)*40,-260,260),y:s.y-mv*fly,r:SO_BAL.acidR,t:0,d:fly,cap:1+Math.floor(s.st/4)});
+ s.haz.push({k:'acid',x0:z.x,y0:z.y,h0:ZTYPES.spitter.h*.7,x:clamp(s.x+(Math.random()-.5)*40,-260,260),y:s.y-mv*fly,r:SO_BAL.acidR,t:0,d:fly,cap:1+Math.floor(Math.min(s.st,40)/6)});/* 2026-12-06: one spit hit at most 7 heroes (was up to 26 at stage 100) */
  tone(260,.18,'sawtooth',.04,0,1.8);noise(.12,.06,900)}
 function soBloat(z,contact){const s=SL;if(z.popped)return;z.popped=1;if(z.hp>0){z.hp=0;s.kills++}const R=SO_BAL.bloatR;
  soBoom(z.x,z.y-40,210,.5);soBoom(z.x,z.y-20,120,.4);soRing(z.x,z.y,R*1.4,.45,'#ff7a1f',12);soRing(z.x,z.y,R,.35,'#fff',6);soGoo(z.x,z.y,16,1);soSparks(z.x,z.y-40,12,'#ffb27a');soSmoke(z.x,z.y,6,90);
@@ -2631,7 +2631,7 @@ function arViewR(){const s=SL,k=s.view.k||.6;return Math.min(900,Math.hypot(W,Hh
 function arZ(type,x,y,delay,hpk){const s=SL,T=ZTYPES[type],base=AR_BAL.zhp*arScale()*(1+s.T/AR_BAL.zt);let hp=type==='elite'?base*AR_BAL.eliteHp:base*T.hp;hp*=hpk||1;
  const z={type,x,y,hp,max:hp,spd:AR_SPD[type]*(.88+Math.random()*.24)*(s.mod==='rush'?1.4:1),r:T.r,ph:Math.random()*6,bodies:1,flash:0,kb:0,kx:0,ky:0,hitT:0,rise:-(delay||0),cd:1.5+Math.random()*SO_BAL.spitCd,age:0,atk:0,orbT:0};
  if(type==='elite')z.elite=1;s.zs.push(z);if(SO_NEW[type])soNewEnemy(type);return z}
-function arPickType(){const s=SL,st=s.st,q=s.T/s.dur,w=[['walker',60],['runner',12+22*q+st*1.5],['spitter',s.T>12?(5+st)*(s.mod==='acid'?4:1):0],['brute',s.T>35?3+6*q+st*.8:0],['bloater',st>=4&&s.T>20?3+st*.5:0]];
+function arPickType(){const s=SL,st=s.st,q=s.T/s.dur,w=[['walker',60],['runner',12+22*q+st*1.5],['spitter',s.T>12?Math.min(14,5+st*.5)*(s.mod==='acid'?4:1):0]/* 2026-12-06: fewer spitters */,['brute',s.T>35?3+6*q+st*.8:0],['bloater',st>=4&&s.T>20?3+st*.5:0]];
  let r=Math.random()*w.reduce((a,b)=>a+b[1],0);for(const q2 of w){r-=q2[1];if(r<=0)return q2[0]}return'walker'}
 function arSpawnTick(dt){const s=SL,st=s.st,B=s.boss,cap=Math.min(AR_BAL.capMax,AR_BAL.cap0+AR_BAL.capG*(st-2)/2)*(s.mod==='horde'?1.4:1);
  let lam=(AR_BAL.spawn0+AR_BAL.spawnG*(st-2))*(1+s.T/AR_BAL.spawnT)*(s.mod==='horde'?1.8:1);if(B)lam*=B.st==='fight'?.3:0;
@@ -2689,7 +2689,7 @@ function arCardsUI(on){const o0=$('#soLvOv');if(!on){if(o0)o0.classList.remove('
   <div class="pips">${c.k==='heal'?'':Array.from({length:AR_MAXL},(_,j)=>`<i class="${j<L?'on':j===L?'nx':''}"></i>`).join('')}</div><div class="ds">${L&&c.d2?c.d2:c.d}</div><div class="kb">${i+1}</div></button>`}).join('')}</div></div>`);
  o.classList.add('on');o.querySelectorAll('.arcard').forEach(b=>b.onclick=()=>arChoose(+b.dataset.i));tone(660,.12,'triangle',.08);tone(990,.16,'triangle',.08,.1)}
 /* ---------- damage ---------- */
-function arHurt(d,src){const s=SL,P=s.P;if(s.over||P.inv>0||P.ghost>0||(s.boss&&s.boss.st==='intro'))return false;d=Math.round(d*/* balance 2026-12-05: damage taken grows +8%/stage up to 40, then +3%/stage (hero HP doesn't scale, so the boss one-shot you past ~150) */(st=>st<=40?1+AR_BAL.contG*(st-2):1+AR_BAL.contG*38+.03*(st-40))(Math.max(2,s.st))*(s.mod==='glass'?2:1));
+function arHurt(d,src){const s=SL,P=s.P;if(s.over||P.inv>0||P.ghost>0||(s.boss&&s.boss.st==='intro'))return false;d=Math.round(d*/* balance 2026-12-05: damage taken grows +8%/stage up to 40, then +3%/stage (hero HP doesn't scale, so the boss one-shot you past ~150) */(st=>st<=40?1+AR_BAL.contG*(st-2):1+AR_BAL.contG*38+.03*(st-40))(Math.min(40,Math.max(2,s.st)))*(s.mod==='glass'?2:1));/* 2026-12-06: flat from stage 40 */
  P.hp-=d;P.hurtT=.3;(s.hc=s.hc||{})[src]=(s.hc[src]||0)+d;P.inv=.12;soShake(d>15?11:6);s.flash=Math.max(s.flash,.16);s.flashC='#ff1a2a';soloTxt(P.x+(Math.random()-.5)*20,P.y-100,'-'+d,'#ff3b5c',d>15?30:24);
  soBurst(P.x,P.y-30,6,{c:['#ff3b5c','#fff','#ffb0bf'],sp:200,up:220,r:4,life:.45});tone(150,.12,'square',.07);buzz(d>15?60:25);return true}
 function arHurtSrc(c){const B=AR_BAL;return arHurt(c==='boss'?B.bossHit:c==='bloat'?18:c==='slam'||c==='elite'?20:c==='acid'?B.acid:10,c)}
@@ -3610,7 +3610,7 @@ function auSwitch(id){const A=AC;if(!A||!MU.bus)return;if(MU.cur&&MU.cur.tr.id==
  if(MU.cur){const o=MU.cur;o.out.gain.cancelScheduledValues(t);o.out.gain.setValueAtTime(o.out.gain.value,t);o.out.gain.linearRampToValueAtTime(0,t+1.2);o.end=t+1.3;MU.old.push(o)}
  MU.cur=null;if(!id)return;const P=mkPlayer(A,MU.bus,TRK[id],t+.08);P.out.gain.setValueAtTime(0,t);P.out.gain.linearRampToValueAtTime(1,t+(MU.old.length?1:.3));MU.cur=P;auUI()}
 function auTick(){const A=AC;if(!A||!MU.started||A.state!=='running')return;const t=A.currentTime;
- for(const P of [MU.cur,...MU.old]){if(!P)continue;if(P.nextT<t-.25)P.nextT=t+.05;const lim=P.end?Math.min(P.end,t+.14):t+.14;while(P.nextT<lim)stepP(P)}
+ for(const P of [MU.cur,...MU.old]){if(!P)continue;if(P.nextT<t-.6)P.nextT=t+.05;const LA=window.__auLA||.6;/* fix 2026-12-06: 0.14 s lookahead starved the music on busy phones (choppy melody); schedule 0.6 s ahead */const lim=P.end?Math.min(P.end,t+LA):t+LA;while(P.nextT<lim)stepP(P)}
  MU.old=MU.old.filter(P=>{if(t<P.end+2.5)return true;P.nodes.forEach(n=>{try{n.disconnect()}catch(e){}});return false})}
 setInterval(auTick,25);
 function auPoll(){MU.ctx=auCtx();auLevels();if(!AC||!MU.started)return;const want=AU.mOn&&!S.muted?wantTrack():null;if((MU.cur&&MU.cur.tr.id)!==want)auSwitch(want)}
@@ -4156,7 +4156,7 @@ S.bossLv=store.get('bossLv',1);S.evW=store.get('evW',0);
 const MO_DEF={
  duo:{n:'DUO SHOWDOWN',sub:'5 teams of 2 · revive your buddy',bg:'linear-gradient(135deg,#2fbf71,#0b6b3a)',img:'luma',d:'Team up with a buddy in Showdown. If your teammate falls, they come back after 15s as long as you survive.'},
  gem:{n:'GEM GRAB · 3v3',sub:'Hold 10 gems for 15 seconds',bg:'linear-gradient(135deg,#c06bff,#6a1fb8)',img:'nova',d:'Grab gems from the mine in the middle. Hold 10+ gems as a team for 15 seconds to win. Carriers drop all gems when defeated!'},
- ball:{n:'BLITZ BALL · 3v3',sub:'First to 2 goals wins',bg:'linear-gradient(135deg,#38bdf8,#0b5e8a)',img:'rex',d:'Walk into the ball to pick it up, ATTACK to kick it, SUPER for a power kick. First team to score 2 goals wins. Tied after 2:30? Sudden-death overtime!'},
+ ball:{n:'BLITZ BALL · 3v3',sub:'First to 6 goals · or lead by 4',bg:'linear-gradient(135deg,#38bdf8,#0b5e8a)',img:'rex',d:'Walk into the ball to pick it up, ATTACK to kick it, SUPER for a power kick. First team to 6 goals wins — or lead by 4 to win early. Tied after 5:00? Sudden-death overtime!'},
  boss:{n:'BOSS FIGHT',sub:'You + 2 bots vs a giant robo boss',bg:'linear-gradient(135deg,#ff5a3d,#8a1a0c)',img:'bruno',ev:1,d:'Team up against a giant robo hero. Dodge the red warning zones! Each win unlocks a harder level.'},
  big:{n:'GIANT HUNT',sub:'1 giant boss vs 5 hunters',bg:'linear-gradient(135deg,#ffb02e,#a85a00)',img:'draco',ev:1,d:'One hero becomes a giant boss, five others hunt it. You might be either! Hunters win by taking the boss down before time runs out.'}};
 const MO_EVR=['boss','big'];
@@ -8646,12 +8646,12 @@ Object.assign(LB,{openLb,board,rankOf,myRow,valRow,merge,gossipPush,gossipScan,d
   try{noise(.35,.08,2400);tone(180,.4,'sine',.06,0,2.2)}catch(e){}}
  function finish(){const C=RP.cur;if(!C||C.done)return;C.done=true;clearTimeout(C.safety);
   for(let s=0;s<RP.slots.length;s++){const e=RP.slots[s],v=RP.save[s];e.x=v.x;e.y=v.y;e.vx=v.vx;e.vy=v.vy;e.hp=v.hp;e.alive=v.alive;e.face=v.face;e.z=v.z;e.lastAtk=v.lastAtk;e.flash=v.flash;e.bush=v.bush;e._hT=v._hT;e._hA=v._hA;e.reveal=v.reveal;e._fs=v._fs}
-  M.bullets=C.bul;M.lobs=C.lob;SDX.dead=C.dead;TX=C.tx;GH=C.gh;FL=C.fl;victory=C.vic;SDX.vic=C.svic;
-  const B=M.ball;if(B&&C.ball)Object.assign(B,C.ball);
+  if(M){M.bullets=C.bul;M.lobs=C.lob}/* fix 2026-12-06: replay finished after leaving the match (M null) threw */SDX.dead=C.dead;TX=C.tx;GH=C.gh;FL=C.fl;victory=C.vic;SDX.vic=C.svic;
+  const B=M&&M.ball;if(B&&C.ball)Object.assign(B,C.ball);
   slow=0;stop=0;shake=0;zoomK=victory?1.4:1;
   const bt=$('#battle');if(bt){bt.classList.remove('rpl');bt.removeEventListener('pointerdown',C.tap,true)}
   const sk=document.getElementById('rpSkip');if(sk)sk.style.display='none';
-  RP.on=false;RP.cur=null;M.over=C.wasOver;
+  RP.on=false;RP.cur=null;if(!M)return;M.over=C.wasOver;
   /* run the real end-of-match chain exactly once, with the same player-alive override modes.js used */
   const P=M.player,was=P.alive;P.alive=C.wasAlive;try{_end.apply(C.self,C.args)}finally{if(M&&M.player===P&&P.alive===C.wasAlive)P.alive=was}}
  /* map real replay time -> game time */
@@ -10793,6 +10793,85 @@ try{
   }catch(e){console.error(e)}return L};
  window.__pvp={diff:pvpDiff};
 }catch(e){console.error(e)}
+
+/* ===== fix 2026-12-06 (owner): SOLO level-up / evolution cards looked stretched on phones. Causes: the floating idle animation
+   tilted every card in 3D (rotateY with perspective -> one side taller, the card looks pulled), and all three cards stretched to the
+   height of the tallest (EVOLVE) card, leaving empty bottoms. Keep the same 3-card layout, float flat, tighter heights, wider cards. ===== */
+try{const st=document.createElement('style');st.textContent=`
+@keyframes cfFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-6px,0) rotateZ(var(--tz,0deg))}}
+#soLvOv .arcards{gap:6px;align-items:stretch}
+#soLvOv .arcard{min-height:0;padding:8px 5px 8px}
+#soLvOv .arcard .ds{margin-top:2px}
+#soLvOv .arcard.arevo .fr{margin-top:4px}
+@media (max-width:560px){
+ #soLvOv .arcard{flex:1 1 0}
+ #soLvOv .arcard .ds{font-size:12.5px}
+ #soLvOv .cfa{height:clamp(64px,11vh,86px)}
+ #soLvOv.cfx .arevo .nm{font-size:clamp(14px,4.1vw,17px)}
+}`;document.head.appendChild(st)}catch(e){}
+
+/* ===== SOLO balance 2026-12-06 (owner request) =====
+   - more heroes: stage squad target 12 + 2/stage (was 7 + 1.4), gate pump +4
+   - spitters: smaller acid (56 px, was 64), slower spit (flight 1.4 s, was 1.25) and less often (3.8 s); fewer per horde (in-place edit)
+   - hero damage follows zombie toughness of the same stage (damage x zombieHP^0.6): kills take about as many hits at stage 60 as at stage 6
+   - a real BOSS every 5 stages (the map already marks them 💀, HP x0.6 up to stage 20, x0.75 after); the other stages end with a MINI-BOSS (35% HP, smaller)
+   - boss HP is scaled by the same damage factor so boss fights keep their length
+   - arena props (skulls, small rocks): their collision now matches the drawn size; tiny ones no longer block (the "invisible wall") */
+try{
+ Object.assign(SO_BAL,{lvT0:12,lvTG:2.0,gatePump:4,acidR:56,spitFly:1.4,spitCd:3.8});
+ const zS=st=>soType(st)==='arena'?soG(AR_BAL.zg,Math.max(0,st-2),24):soG(SO_BAL.zg,Math.max(0,st-1))*(SO_BAL.zk[st-1]??SO_BAL.zkd);
+ const oldLt=st=>1+.012*Math.max(0,st-20);
+ const dK=st=>{st=Math.max(1,st|0);return Math.pow(Math.max(1,zS(st)),.6)/Math.pow(Math.max(1,zS(soType(st)==='arena'?2:1)),.6)};
+ window.__soDK=dK;
+ {const _ss=soloStats;soloStats=function(st){const r=_ss.apply(this,arguments);try{const s0=st||S.stage||1;r.dmg=r.dmg/oldLt(s0)*dK(s0)}catch(e){}return r}}
+ const MINI=.35,isBossSt=st=>st%5===0;
+ const bossK=st=>(isBossSt(st)?(st<=20?.6:.75):MINI)*dK(st)/oldLt(st);
+ const fixB=()=>{const s=SL,B=s&&s.boss;if(!B||B._k)return;B._k=1;const k=bossK(s.st);B.hp=B.max=B.lag=Math.max(100,Math.round(B.max*k/100)*100);if(!isBossSt(s.st)){B.mini=1;B.name='⚔ '+B.name}};
+ {const _a=soBossIntro;soBossIntro=function(){const r=_a.apply(this,arguments);try{fixB()}catch(e){}return r}}
+ {const _a=arBossIntro;arBossIntro=function(){const r=_a.apply(this,arguments);try{fixB()}catch(e){}return r}}
+ {const _d=soDrawBoss;soDrawBoss=function(c,B){if(B&&B.mini){c.save();c.translate(B.x,B.y);c.scale(.72,.72);c.translate(-B.x,-B.y);try{return _d.apply(this,arguments)}finally{c.restore()}}return _d.apply(this,arguments)}}
+ /* mini-bosses attack a bit less often */
+ {const _ba=soBossAttack;soBossAttack=function(B){const r=_ba.apply(this,arguments);return B&&B.mini&&typeof r==='number'?r*1.3:r}}
+ {const _ba=arBossAttack;arBossAttack=function(B){const r=_ba.apply(this,arguments);return B&&B.mini&&typeof r==='number'?r*1.3:r}}
+ /* props: collision radius from the drawn sprite */
+ const PR={};const propR=(kind,v)=>{const key=kind+'|'+v;if(PR[key]!=null)return PR[key];let r=34;try{const c=soPropSpr(kind,v),w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data;let x0=w,x1=-1;for(let y=Math.floor(h*.55);y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>60){if(x<x0)x0=x;if(x>x1)x1=x}r=x1<0?0:(x1-x0+1)/2*.5*.85;if(r<16)r=0}catch(e){}return PR[key]=r};
+ {const _ar=arRun;arRun=function(){const r=_ar.apply(this,arguments);try{const s=SL,th=s&&s.lv&&s.lv.th;if(s&&s.type==='arena'&&th&&s.props){for(const p of s.props)p.r=propR(th.prop,p.v);s.props=s.props.filter(p=>p.r>0||true)}}catch(e){}return r}}
+ {const _ap=arProps;arProps=function(o,r){const s=SL;if(!s||!s.props)return _ap.apply(this,arguments);const keep=s.props;s.props=keep.filter(p=>p.r>0);try{return _ap.apply(this,arguments)}finally{s.props=keep}}}
+}catch(e){console.error('solo balance',e)}
+
+/* ===== SOLO difficulty plateau 2026-12-06 (owner): from stage 40 the challenge stays level. Stages above 40 build their road
+   like stage 40 (own random layout), spawn/waves/boss attacks use stage 40 numbers, damage taken stops growing. Zombie and boss HP
+   still grow with the stage, but hero damage grows with them (see SOLO balance block), so fights feel the same. ===== */
+try{
+ const CAP=40;window.__soCap=CAP;
+ {const _sl=soloLevel;soloLevel=function(st,o){if(st>CAP){o=Object.assign({},o||{});o.seed=(o.seed||0)+st*7919;return _sl.call(this,CAP,o)}return _sl.apply(this,arguments)}}
+ const capRun=f=>function(){const s=SL;if(!s||!(s.st>CAP))return f.apply(this,arguments);const st0=s.st;s.st=CAP;try{return f.apply(this,arguments)}finally{if(SL===s)s.st=st0}};
+ arSpawnTick=capRun(arSpawnTick);soBossAttack=capRun(soBossAttack);arBossAttack=capRun(arBossAttack);
+}catch(e){console.error('solo plateau',e)}
+
+/* ===== hero balance 2026-12-06 (owner: every hero balanced), on top of the morning PvP pass. Chosen from 2x800 bot-vs-bot Showdown
+   matches (all 11 heroes, equal power): win share went from 4.4-19.1 pct to about 6-12.6 pct per hero. Multipliers on attack damage and HP. ===== */
+try{const HB={"rex": {"dmg": 1.11, "hp": 1.11}, "nova": {"dmg": 0.849, "hp": 0.875}, "pip": {"dmg": 1.124, "hp": 1.124}, "zap": {"dmg": 1.124, "hp": 1.124}, "bruno": {"dmg": 1.15, "hp": 1.14}, "luma": {"dmg": 1.124, "hp": 1.124}, "draco": {"dmg": 0.875, "hp": 0.875}, "hunter": {"dmg": 0.875, "hp": 0.875}, "vex": {"dmg": 1.054, "hp": 1.054}, "mira": {"dmg": 0.983, "hp": 0.983}, "zero": {"dmg": 1.016, "hp": 1.016}};if(!window.__heroBal2){window.__heroBal2=1;for(const k in HB){const h=BR[k],m=HB[k];if(!h)continue;h.hp=Math.round(h.hp*m.hp/10)*10;h.atk.dmg=Math.round(h.atk.dmg*m.dmg/5)*5}}}catch(e){console.error('hero balance',e)}
+
+/* ===== SOLO runner hero animation 2026-12-06 (owner: "the animation is terrible"): the runner drew every squad member as a still
+   portrait that only bobbed, with the shot coming out of the head. Now the squad uses the real running sheets (the same frames as the
+   arena and Showdown, incl. skins), faces the way it steers, and the muzzle flash sits on the gun. ===== */
+try{
+ const _f=soDrawFront;window.__soSideRun=true;
+ soDrawFront=function(c,m,moving,t,img,lead,sc){const A=ANIM[m.bk],s=SL;if(!window.__soSideRun||!A||!A.img||!(A.img.width>0)||!s||s.type==='arena')return _f.apply(this,arguments);
+  const h=lead?88:64,w=h*A.fw/A.fh;
+  /* facing: steer direction of the squad (sticky), default right */
+  const dx=(s.tx||0)-(s.x||0);if(dx>14)m.fl=1;else if(dx<-14)m.fl=-1;else if(m.fl==null)m.fl=1;
+  if(m._wq==null)m._wq=m.i*1.37;const dt=m._wt==null?0:Math.min(.05,Math.max(0,t-m._wt));m._wt=t;if(moving)m._wq+=dt*(s.speed?s.speed/150:1)*9;
+  adShadow(c,m.x,m.y,(lead?24:17)*sc,1);if(lead)adRing(c,m.x,m.y,0,.8);
+  const rc=m.rc*3;c.save();c.translate(m.x,m.y+rc);c.scale(sc,sc);
+  if(lead&&typeof A2!=='undefined'&&A2.on){m.ph=m._wq;a2Member(c,m,moving,t,A,img,h,w,sc,lead)}
+  else{const n=A.n,f=moving?((Math.floor(m._wq*n/8)%n)+n)%n:0;c.rotate(-.04*m.fl);if((A.face<0?-1:1)*m.fl<0)c.scale(-1,1);adDF(c,A.img,f*A.fw,0,A.fw,A.fh,-w/2,-h,w,h)}
+  c.restore();
+  if(m.mf>0){const k=m.mf/.06,sz=(lead?26:19)*(.7+.3*k),gx=m.x+m.fl*w*.36,gy=m.y-h*.56+rc;c.globalCompositeOperation='lighter';c.globalAlpha=k;c.drawImage(SO_FIRE,gx-sz/2,gy-sz/2,sz,sz);c.globalAlpha=1;c.globalCompositeOperation='source-over'}};
+ /* bullets leave from the gun, not the head */
+ {const _sf=soFire;soFire=function(m){const r=_sf.apply(this,arguments);try{const s=SL;if(window.__soSideRun&&s&&s.type!=='arena'&&ANIM[m.bk]){const b=s.bullets[s.bullets.length-1];if(b&&b.y===m.y-30){b.x=m.x+(m.fl||1)*16;b.y=m.y-44}}}catch(e){}return r}}
+}catch(e){console.error('runner anim',e)}
 
 }
 }
