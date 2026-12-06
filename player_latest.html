@@ -10765,6 +10765,35 @@ try{const st=document.createElement('style');st.textContent=
  setInterval(()=>{try{if(!window.__sk)return;for(const id in __sk.SKW){const A=__sk.SKW[id];if(!A||fixed.has(A)||!A.img||!(A.img.width>0))continue;fixed.add(A);try{if(norm(A))console.info('dance normalised',id)}catch(e){}break}}catch(e){}},900);
 }catch(e){}})();
 
+/* ================= PVP update 2026-12-06 (requested by Dekel): hero/damage balance + bot difficulty by league rank =================
+   1) Balance: small multipliers (each within ±15%) on the shared hero table, chosen from 600-match bot-vs-bot Showdown simulations.
+   2) Difficulty: bot skill/power now follows the player's LEAGUE (total trophies), blended with the selected hero's trophies.
+      New-player protection (first 2 games) and the losing-streak mercy are kept. No save keys touched. */
+try{
+ const PVPB={draco:{dmg:.88,hp:.94},hunter:{dmg:.88,reload:1.10,hp:.93},zero:{hp:.92,dmg:.90},mira:{dmg:.94,hp:.95},
+  pip:{dmg:1.15,hp:1.12,reload:.90,range:1.10},rex:{dmg:1.15,range:1.12,hp:1.05},vex:{hp:1.10,dmg:1.05},bruno:{hp:1.08,spd:1.04},zap:{dmg:1.12,hp:1.08},luma:{dmg:1.15}};
+ if(!window.__pvpBal){window.__pvpBal=1;
+  for(const k in PVPB){const b=PVPB[k],h=BR[k];if(!h)continue;
+   if(b.hp)h.hp=Math.round(h.hp*b.hp/10)*10;if(b.dmg)h.atk.dmg=Math.round(h.atk.dmg*b.dmg/5)*5;if(b.reload)h.atk.reload=+(h.atk.reload*b.reload).toFixed(2);
+   if(b.range)h.atk.range=Math.round(h.atk.range*b.range);if(b.spd)h.spd=Math.round(h.spd*b.spd)}}
+}catch(e){console.error(e)}
+try{
+ const DN=[[.25,'EASY','#7dff8a'],[.45,'NORMAL','#ffd21f'],[.65,'HARD','#ff9a3d'],[.8,'EXPERT','#ff5a6e'],[9,'MASTER','#d8a4ff']];
+ const pvpDiff=()=>{const lg=lgIdx(totalTr()),q=lg/(LG.length-1),b=S.br[S.sel]||{tr:0,pl:1},hero=.15+Math.min(b.tr||0,900)/900*.6;
+  let base=.55*(.12+.78*q)+.45*hero;if((S.games||0)<2)base=.06;base-=Math.min(.3,(S.bad||0)*.08);base=clamp(base,.04,.92);
+  const d=DN.find(x=>base<x[0])||DN[4];return{lg,base,name:d[1],col:d[2]}};
+ const _bl=botLineup;
+ botLineup=function(){const L=_bl.apply(this,arguments);
+  try{const D=pvpDiff(),pl=(S.br[S.sel]||{}).pl||1,lo=D.lg>=9?0:-1,hi=D.lg<3?0:1,cap=D.lg>=9?Math.max(9,Math.min(11,pl)):9;
+   for(const p of L){p.skill=clamp(D.base+(Math.random()-.5)*.3,.03,.95);p.pl=clamp(pl+lo+Math.floor(Math.random()*(hi-lo+1)),1,cap)}
+   let el=document.getElementById('mmDiff');const tx=document.getElementById('mmTxt');
+   if(!el&&tx){el=document.createElement('div');el.id='mmDiff';el.className='L ol';el.style.cssText='font-size:14px;margin:4px auto 2px;padding:3px 12px;border-radius:999px;background:rgba(0,0,0,.35);display:inline-block';tx.insertAdjacentElement('afterend',el)}
+   if(el){el.textContent=lgName(D.lg)+' league · opponents: '+D.name;el.style.color=D.col}
+   setTimeout(()=>{try{const tip=document.querySelector('.vsw .vsrch .vtip');if(!tip||tip.parentElement.querySelector('.pvpd'))return;const d=document.createElement('div');d.className='pvpd tk';d.style.cssText='font-size:13px;margin:0 auto;padding:4px 14px;border-radius:999px;background:rgba(0,0,0,.4);color:'+D.col;d.textContent=lgName(D.lg)+' LEAGUE · OPPONENTS: '+D.name;tip.insertAdjacentElement('beforebegin',d)}catch(e){}},0);
+  }catch(e){console.error(e)}return L};
+ window.__pvp={diff:pvpDiff};
+}catch(e){console.error(e)}
+
 }
 }
 </script>
